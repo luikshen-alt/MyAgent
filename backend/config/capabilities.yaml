@@ -1,0 +1,222 @@
+# ============================================================
+# Personal PC Remote Control Agent — 能力清单 X
+# ============================================================
+# 每次添加/修改/删除功能后必须同步更新此文件！
+# Agent 每次对话都以此清单为准，了解自己能做什么、用什么工具。
+# ============================================================
+# 最后更新: 2026-07-11
+# 工具总数: 37（企业级）
+# ============================================================
+
+version: "3.1"
+tool_count: 37
+concept: "工作流 = Skill。Agent 学会后永久记住，精准复现。"
+
+# ============================================================
+# 一、系统操作类
+# ============================================================
+system:
+  - name: run_system_command
+    description: 执行 Windows 系统命令
+    usage:
+      - 启动程序前必须先用 where 检查是否存在
+      - 启动: start chrome, start notepad
+      - 查看: dir, type, systeminfo, ipconfig, tasklist
+      - 删除文件默认进回收站，用户说"彻底删除"才用 del /f /q
+
+
+# ============================================================
+# 二、文件操作类
+# ============================================================
+file:
+  - name: search_files
+    description: 智能搜索文件（优先使用，不要用 dir 搜索）
+    params: query(必填), directory(默认.), file_extensions, content_keyword, modified_days, max_results
+    usage:
+      - "找桌面上的周报": search_files(query='周报', directory='desktop')
+      - "找所有PDF": search_files(query='*.pdf')
+      - "找今天修改的": search_files(query='*', modified_days=1)
+
+  - name: send_email_with_attachment
+    description: 发送邮件（可带附件）
+    params: to_email(必填), subject(必填), body(必填), attachment_path(可选)
+    usage:
+      - 发送前必须确认收件人、主题、正文三要素
+      - 收件人优先查通讯录，找不到再问用户
+      - 附件先用 search_files 找到路径
+
+# ============================================================
+# 三、截图类
+# ============================================================
+screenshot:
+  - name: capture_screen
+    description: 截取电脑屏幕（全屏/活动窗口）
+    usage:
+      - 只在用户主动要求时截图
+      - 截图结果直接汇报到对话，不自动发邮件
+      - 截图自动显示在聊天框内，可点击放大
+
+  - name: cleanup_screenshots
+    description: 清理临时截图（系统自动清理，一般不需要手动调用）
+
+# ============================================================
+# 四、通讯录类
+# ============================================================
+contacts:
+  - name: add_contact
+    description: 添加联系人
+    params: name(必填), email(必填), group(可选), phone(可选)
+  - name: find_contact
+    description: 搜索联系人
+    params: query(姓名/邮箱/分组)
+  - name: list_contacts
+    description: 列出联系人
+    params: group(可选，按分组筛选)
+  - name: delete_contact
+    description: 删除联系人
+    params: contact_identifier(姓名或ID)
+  - name: update_contact
+    description: 更新联系人信息
+  - name: list_contact_groups
+    description: 列出所有分组
+  - name: get_group_members
+    description: 获取分组成员及邮箱列表
+    usage: "发给XX分组所有人" → 先调此函数获取邮箱列表 → 逐个发送
+
+# ============================================================
+# 五、工作流模板类
+# ============================================================
+workflows:
+  - name: list_workflows
+    description: 列出所有工作流模板
+  - name: get_workflow
+    description: 获取工作流详情
+    params: name
+  - name: save_workflow
+    description: 保存/更新工作流模板
+    usage: 教学模式下优先用 add_workflow_step 积累步骤，save 时自动使用缓存
+  - name: delete_workflow
+    description: 删除工作流模板
+  - name: run_workflow
+    description: 执行工作流模板（逐步执行+超时保护+步骤汇报）
+    params: name, variables_json(可选), start_from_step(可选，用于断点续跑)
+  - name: continue_workflow
+    description: 继续/跳过/终止卡住的工作流
+
+# 教学专用
+teaching:
+  - name: add_workflow_step
+    description: 教学模式中记录一个步骤的完整技术细节
+    params: step_type, description, ref, selector, value, variable, variable_name, default_value, fingerprint, locate_strategy, locate_description, user_instructions, require_confirm, ask_each_time
+    usage: 每完成一步立即调用，所有字段能填都填
+  - name: get_workflow_steps
+    description: 查看当前教学模式积累的步骤
+  - name: clear_workflow_steps
+    description: 新教学前清空步骤缓存
+
+# ============================================================
+# 六、浏览器/网页交互类
+# ============================================================
+browser:
+  - name: web_show_browser
+    description: 让浏览器窗口显示（教学模式开始时第一件事）
+  - name: web_close_browser
+    description: 关闭浏览器（教学结束后调用）
+  - name: web_navigate
+    description: 浏览器打开指定网页
+  - name: web_get_elements
+    description: 获取页面所有可交互元素（ref/tag/text/selector），含iframe内
+    usage: 每次操作前调用，了解页面状态
+  - name: web_click_ref
+    description: 通过 ref ID 精准点击元素（首选方式）
+  - name: web_fill_ref
+    description: 通过 ref ID 精准填写输入框（首选方式）
+  - name: web_click
+    description: 点击元素（ref 优先，selector 备选）
+  - name: web_fill
+    description: 填写输入框（ref 优先，selector 备选）
+  - name: web_upload
+    description: 上传文件（先找 page 上的 file input 注入）
+  - name: web_pick_file
+    description: 直接注入文件到上传控件，绕过系统对话框
+    usage: QQ邮箱附件、教务系统上传 — 任何需要选文件的地方都用这个
+  - name: web_read
+    description: 读取页面文字内容
+  - name: web_screenshot
+    description: 截取浏览器页面（截图自动显示在对话中）
+  - name: web_wait
+    description: 等待元素出现或固定时间
+  - name: web_wait_user_click
+    description: 等待用户在浏览器中点击，返回元素 ref/fingerprint（不是坐标！）
+    usage: Agent 找不到元素时用，用户点到后提取 ref
+  - name: web_click_xy
+    description: ⚠️ 坐标点击（仅最后回退手段，教学模式禁止使用）
+  - name: web_save_login
+    description: 保存浏览器登录态（Cookie/Storage）
+    usage: 用户登录成功后调用，下次自动恢复
+  - name: web_clear_login
+    description: 清除登录态
+
+# ============================================================
+# 七、教学模式规则
+# ============================================================
+teaching_mode_rules:
+  concept: "工作流 = Skill。教一次，永久记住，精准复现。"
+  trigger:
+    - "添加工作流/开始录制 → 新建 Skill"
+    - "继续录制XX → 继续教学，从步骤1重放到断点"
+    - "修改/检查/运行/验证XX → 验证模式，开浏览器逐步执行"
+  element_locating:
+    - "1. web_get_elements() → 找 ref"
+    - "2. web_click_ref(ref='eX') 精准点击"
+    - "3. web_click(selector=':has-text(\"xxx\")') 文字匹配"
+    - "4. web_wait_user_click() → 用户点击 → 提取 ref/fingerprint → web_click_ref()"
+    - "🚫 绝对禁止 web_click_xy 坐标点击"
+  step_recording:
+    - "每步立即 add_workflow_step 记录完整细节"
+    - "必须填: type, ref, selector, value, locate_strategy, locate_description, user_instructions"
+    - "上传文件用 pick_file 类型"
+  variable_detection:
+    - "自动识别: 邮箱/密码/文件路径/人名/日期 → variable=true"
+    - "用户非专业表达: 会变的/不固定/可能换/每次不一样 → variable=true"
+    - "默认值: 通常是XXX/一般是XXX → default_value"
+    - "每次问: 每次问我/这个要确认 → ask_each_time / require_confirm"
+  login_persistence:
+    - "登录成功后立即 web_save_login()"
+    - "cookie 过期 → 截图告知 → 重登 → 自动保存"
+  browser_lifecycle:
+    - "所有工作流操作前: web_show_browser()"
+    - "保存 Skill 后: get_workflow_steps() → 展示记录 → web_close_browser()"
+  save_and_review:
+    - "保存后自动 get_workflow_steps() 展示完整记录供用户检查"
+  red_lines:
+    - "🚫 禁止 web_click_xy 坐标"
+    - "🚫 禁止 run_system_command"
+    - "🚫 继续录制从步骤1重放，不跳步"
+
+# ============================================================
+# 七、联网搜索类
+search:
+  - name: web_search
+    description: 联网搜索，获取实时信息
+    params: query(必填), max_results(默认5)
+    usage: 用户问"最新XX""帮我搜XX"时使用
+
+# 八、企业级可观测性
+enterprise:
+  - name: token_tracker
+    description: 每次对话记录 Token 消耗 + 成本(¥)
+    usage: GET /api/usage?session_id=xxx
+  - name: agent_tracer
+    description: 所有工具调用全量记录到 storage/traces/
+  - name: eval_runner
+    description: Golden Dataset(8条) + 自动化评分(工具匹配+关键词)
+    usage: evaluation/eval_runner.py
+
+# 九、安全护栏（不可绕过）
+# ============================================================
+security:
+  - "禁止执行: format, shutdown, restart, diskpart, del /s/f/q, rm -rf"
+  - "敏感信息脱敏: API Key, 密码"
+  - "删除文件默认进回收站"
+  - "用户说"彻底删除""永久删除"才用强制删除"

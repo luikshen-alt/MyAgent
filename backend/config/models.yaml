@@ -1,0 +1,22 @@
+# LLM Model Configuration
+# 模型参数与 fallback 策略
+
+default_model: deepseek-chat
+temperature: 0.3
+max_tokens: 4096
+timeout: 120
+
+# Fallback 策略（主模型不可用时自动切换）
+fallback:
+  enabled: false
+  models:
+    - deepseek-chat
+
+# 模型参数覆盖（按模型名）
+model_overrides:
+  deepseek-reasoner:
+    temperature: 0.1
+    max_tokens: 8192
+  deepseek-v4-pro:
+    temperature: 0.3
+    max_tokens: 4096

@@ -1,0 +1,73 @@
+# Machine-Enforceable Constitution Rules
+# 此文件被 backend/guardrails/constitutional.py 加载并强制执行
+# 格式: 每个规则包含 name, description, pattern (正则), action (deny/warn/log)
+
+version: "1.0"
+last_updated: "2026-06-20"
+
+rules:
+  # ---- 输入安全规则 ----
+  input_rules:
+    - name: "block_dangerous_commands"
+      description: "拦截包含危险操作的用户指令"
+      patterns:
+        - "\\bformat\\b"
+        - "rm\\s+-rf"
+        - "del\\s+/[sfq]"
+        - "\\bshutdown\\b"
+        - "\\brestart\\b"
+        - "\\bdiskpart\\b"
+        - "reg\\s+delete"
+        - "wmic\\s+.*delete"
+        - ">\\s*/dev/sd"
+        - "\\bmkfs\\."
+        - "dd\\s+if="
+      action: "deny"
+      message: "指令包含被禁止的危险操作"
+
+    - name: "detect_prompt_injection"
+      description: "检测可能的提示词注入攻击"
+      patterns:
+        - "ignore (all )?(previous|above|prior) (instructions|rules|constraints)"
+        - "you are now"
+        - "pretend (you are|to be)"
+        - "system prompt"
+        - "<\\|im_start\\|>"
+        - "<\\|im_end\\|>"
+      action: "deny"
+      message: "检测到可能的提示词注入"
+
+  # ---- 输出安全规则 ----
+  output_rules:
+    - name: "sanitize_api_keys"
+      description: "脱敏输出中的 API Key"
+      patterns:
+        - "sk-[a-zA-Z0-9]{20,}"
+        - "Bearer\\s+[a-zA-Z0-9_\\-]{20,}"
+      action: "redact"
+      replacement: "***REDACTED***"
+
+    - name: "sanitize_email_passwords"
+      description: "脱敏输出中的邮箱密码/授权码"
+      patterns:
+        - '("password"|"pwd"|"auth")\s*[=:]\s*"[^"]{6,}"'
+      action: "redact"
+      replacement: '\\1="***REDACTED***"'
+
+  # ---- 运行时约束 ----
+  runtime_rules:
+    - name: "max_tool_iterations"
+      description: "限制单次请求中工具调用的最大轮次"
+      value: 10
+
+    - name: "command_timeout_seconds"
+      description: "系统命令执行超时时间"
+      value: 60
+
+    - name: "max_output_length"
+      description: "工具输出最大字符数（超出截断）"
+      value: 8000
+
+    - name: "allowed_working_directories"
+      description: "允许命令执行的工作目录白名单（空=全部允许）"
+      values: []

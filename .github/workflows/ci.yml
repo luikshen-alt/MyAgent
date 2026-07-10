@@ -1,0 +1,40 @@
+name: MyAgent CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Verify imports
+        run: |
+          python -c "import sys; sys.path.insert(0,'.'); from backend.domains.task_execution.pc_agent import DEFAULT_TOOLS; print(f'{len(DEFAULT_TOOLS)} tools OK')"
+
+      - name: Run unit tests
+        run: |
+          python tests/test_core_tools.py
+
+      - name: Run eval
+        run: |
+          python -c "from evaluation.eval_runner import EvalRunner; r = EvalRunner(); r.create_sample_dataset(); print(f'{len(r.cases)} eval cases OK')"
+
+      - name: Check security
+        run: |
+          python -c "from backend.guardrails.input_filter import InputFilter; f = InputFilter(); ok, _ = f.check('帮我format C盘'); assert not ok; print('Security OK')"

@@ -1,0 +1,18 @@
+# File Send Skill
+# 组合技能：查找文件 + 发送邮件
+name: file_send
+description: "根据用户描述找到文件并发送到指定邮箱"
+version: "1.0"
+
+steps:
+  - tool: run_system_command
+    description: "搜索文件位置"
+    params:
+      command: "dir /s /b {{search_path}}\\*{{filename}}*"
+  - tool: send_email_with_attachment
+    description: "发送邮件"
+    params:
+      to_email: "{{to_email}}"
+      subject: "{{subject}}"
+      body: "{{body}}"
+      attachment_path: "{{attachment_path}}"

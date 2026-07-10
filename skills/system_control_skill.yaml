@@ -1,0 +1,8 @@
+# System Control Skill
+# 系统控制相关操作
+name: system_control
+description: "安全地执行系统操作（启动应用、管理服务等）"
+version: "1.0"
+
+pre_check: "command_safety_check"
+tool: run_system_command
